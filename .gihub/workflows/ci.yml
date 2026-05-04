@@ -1,0 +1,44 @@
+name: PHP Docker CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clone repo
+        uses: actions/checkout@v3
+
+      - name: Create vendor directory
+        run: mkdir -p vendor
+
+      - name: Start Docker containers
+        run: docker compose up -d --build
+
+      - name: Wait for DB to be ready
+        run: |
+          while ! docker compose exec -T db mysqladmin ping -h localhost --silent; do
+            sleep 1
+          done
+
+      - name: Install Composer dependencies
+        run: docker compose exec -T php composer install
+
+      - name: Run PHPUnit tests
+        run: docker compose exec -T php vendor/bin/phpunit tests --testdox
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: tests/*.log
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down
