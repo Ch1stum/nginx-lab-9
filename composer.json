@@ -1,0 +1,7 @@
+{
+    "name": "ch1stum/lab9",
+    "type": "project",
+    "require": {
+        "guzzlehttp/guzzle": "^7.10"
+    }
+}
